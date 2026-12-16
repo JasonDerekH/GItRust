@@ -48,6 +48,7 @@ try {
     $commitId = (& $rustGitExecutable commit -m "Demo commit").Trim()
     Write-Host "Commit: $commitId" -ForegroundColor Green
     Invoke-RustGit log
+    Get-Content .rustgit\refs\heads\main
 
     Invoke-RustGit branch feature
     Invoke-RustGit branch
