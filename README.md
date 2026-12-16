@@ -1,6 +1,7 @@
 # Project Title (Update)
 
 Add a description of your project here.
+This is git rebuilt through Rust. Not every featuer will work the same but it's fairly comprehensive
 
 ## Instructions for Build and Use
 
