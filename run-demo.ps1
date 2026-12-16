@@ -1,0 +1,75 @@
+param(
+    [switch]$KeepDemo
+)
+
+$ErrorActionPreference = "Stop"
+$projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+$demoRoot = Join-Path $env:TEMP ("rustgit-demo-" + [Guid]::NewGuid().ToString("N"))
+$linkedRoot = Join-Path $env:TEMP ("rustgit-demo-feature-" + [Guid]::NewGuid().ToString("N"))
+
+function Invoke-RustGit {
+    param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Arguments)
+
+    & $script:rustGitExecutable @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "rustgit failed with exit code $LASTEXITCODE"
+    }
+}
+
+try {
+    Push-Location $projectRoot
+
+    Write-Host "Running tests..." -ForegroundColor Cyan
+    cargo test
+
+    Write-Host "Building rustgit..." -ForegroundColor Cyan
+    cargo build
+    $rustGitExecutable = Join-Path $projectRoot "target\debug\rustgit.exe"
+
+    New-Item -ItemType Directory -Path $demoRoot | Out-Null
+    Push-Location $demoRoot
+
+    Write-Host "Initializing demo repository..." -ForegroundColor Cyan
+    Invoke-RustGit init
+    Set-Content -Path "hello.txt" -NoNewline -Value "Hello from RustGit"
+
+    Write-Host "Hashing and staging file..." -ForegroundColor Cyan
+    Invoke-RustGit hash-object hello.txt
+    Invoke-RustGit add hello.txt
+
+    $treeId = (& $rustGitExecutable write-tree).Trim()
+    Write-Host "Tree: $treeId" -ForegroundColor Green
+    Invoke-RustGit ls-tree $treeId
+
+    $commitId = (& $rustGitExecutable commit -m "Demo commit").Trim()
+    Write-Host "Commit: $commitId" -ForegroundColor Green
+    Invoke-RustGit log
+
+    Invoke-RustGit branch feature
+    Invoke-RustGit worktree add $linkedRoot feature
+    Write-Host "Linked worktree: $linkedRoot" -ForegroundColor Green
+
+    Pop-Location
+    Push-Location $linkedRoot
+    Write-Host "Linked worktree log:" -ForegroundColor Cyan
+    Invoke-RustGit log
+
+    Write-Host "Demo completed successfully." -ForegroundColor Green
+}
+finally {
+    Pop-Location -ErrorAction SilentlyContinue
+    Pop-Location -ErrorAction SilentlyContinue
+
+    if (-not $KeepDemo) {
+        if (Test-Path -LiteralPath $linkedRoot) {
+            Remove-Item -LiteralPath $linkedRoot -Recurse -Force
+        }
+        if (Test-Path -LiteralPath $demoRoot) {
+            Remove-Item -LiteralPath $demoRoot -Recurse -Force
+        }
+    }
+    else {
+        Write-Host "Demo files kept at: $demoRoot" -ForegroundColor Yellow
+        Write-Host "Linked worktree kept at: $linkedRoot" -ForegroundColor Yellow
+    }
+}
