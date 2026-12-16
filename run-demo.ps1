@@ -46,7 +46,19 @@ try {
     Invoke-RustGit ls-tree $treeId
 
     $commitId = (& $rustGitExecutable commit -m "Demo commit").Trim()
-    Write-Host "Commit: $commitId" -ForegroundColor Green
+    Write-Host "Initial commit: $commitId" -ForegroundColor Green
+    Invoke-RustGit log
+    Get-Content .rustgit\refs\heads\main
+
+    Set-Content -Path "hello.txt" -NoNewline -Value "Hello from RustGit - updated"
+    Invoke-RustGit add hello.txt
+    $updatedTreeId = (& $rustGitExecutable write-tree).Trim()
+    Write-Host "Updated tree: $updatedTreeId" -ForegroundColor Green
+    Invoke-RustGit ls-tree $updatedTreeId
+
+    $updatedCommitId = (& $rustGitExecutable commit -m "Update demo file").Trim()
+    Write-Host "Second commit: $updatedCommitId" -ForegroundColor Green
+    Write-Host "Commit history:" -ForegroundColor Cyan
     Invoke-RustGit log
     Get-Content .rustgit\refs\heads\main
 
