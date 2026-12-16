@@ -31,10 +31,14 @@ try {
 
     Write-Host "Initializing demo repository..." -ForegroundColor Cyan
     Invoke-RustGit init
+    Get-ChildItem -Force .rustgit
+    Get-Content .rustgit\HEAD
     Set-Content -Path "hello.txt" -NoNewline -Value "Hello from RustGit"
 
     Write-Host "Hashing and staging file..." -ForegroundColor Cyan
-    Invoke-RustGit hash-object hello.txt
+    $blobId = (& $rustGitExecutable hash-object hello.txt).Trim()
+    Write-Host "Blob: $blobId" -ForegroundColor Green
+    Invoke-RustGit cat-file $blobId
     Invoke-RustGit add hello.txt
 
     $treeId = (& $rustGitExecutable write-tree).Trim()
@@ -46,8 +50,13 @@ try {
     Invoke-RustGit log
 
     Invoke-RustGit branch feature
+    Invoke-RustGit branch
+    Invoke-RustGit checkout feature
+    Get-Content .rustgit\HEAD
+    Invoke-RustGit checkout main
     Invoke-RustGit worktree add $linkedRoot feature
     Write-Host "Linked worktree: $linkedRoot" -ForegroundColor Green
+    Get-Content (Join-Path $linkedRoot ".rustgit")
 
     Pop-Location
     Push-Location $linkedRoot
